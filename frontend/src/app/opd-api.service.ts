@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
@@ -32,10 +32,45 @@ export interface Consultation {
   notes: string;
 }
 
+export interface AuthUser {
+  username: string;
+  role: string;
+}
+
+export interface AuthMode {
+  demoMode: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class OpdApiService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = '/api';
+
+  getAuthMode(): Observable<AuthMode> {
+    return this.http.get<AuthMode>(`${this.baseUrl}/auth/mode`);
+  }
+
+  getCsrfToken(): Observable<{ token: string }> {
+    return this.http.get<{ token: string }>(`${this.baseUrl}/auth/csrf`);
+  }
+
+  getCurrentUser(): Observable<AuthUser> {
+    return this.http.get<AuthUser>(`${this.baseUrl}/auth/me`);
+  }
+
+  login(username: string, password?: string): Observable<{ authenticated: boolean }> {
+    const form = new URLSearchParams({ username });
+    if (password) form.set('password', password);
+    return this.http.post<{ authenticated: boolean }>(
+      `${this.baseUrl}/auth/login`,
+      form.toString(),
+      { headers: new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' }) },
+    );
+  }
+
+  logout(): Observable<{ authenticated: boolean }> {
+    return this.http.post<{ authenticated: boolean }>(`${this.baseUrl}/auth/logout`, {});
+  }
 
   getPatients(search = ''): Observable<Patient[]> {
     const params = search.trim() ? new HttpParams().set('search', search.trim()) : undefined;

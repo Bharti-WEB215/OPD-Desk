@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 
 public record AppointmentRequest(
-        @NotNull @Positive Long patientId,
+        @Positive long patientId,
         @NotBlank @Size(max = 100) String doctor,
         @NotNull @FutureOrPresent LocalDateTime appointmentDateTime
 ) {

@@ -23,12 +23,12 @@ public class ConsultationController {
     @PostMapping("/appointments/{appointmentId}/consultation")
     @ResponseStatus(HttpStatus.CREATED)
     public ConsultationResponse complete(
-            @PathVariable Long appointmentId, @Valid @RequestBody ConsultationRequest request) {
+            @PathVariable long appointmentId, @Valid @RequestBody ConsultationRequest request) {
         return consultationService.complete(appointmentId, request);
     }
 
     @GetMapping("/patients/{patientId}/consultations")
-    public List<ConsultationResponse> listForPatient(@PathVariable Long patientId) {
+    public List<ConsultationResponse> listForPatient(@PathVariable long patientId) {
         return consultationService.listForPatient(patientId);
     }
 }

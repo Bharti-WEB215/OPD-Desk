@@ -20,7 +20,7 @@ public class ConsultationService {
     }
 
     @Transactional
-    public ConsultationResponse complete(Long appointmentId, ConsultationRequest request) {
+    public ConsultationResponse complete(long appointmentId, ConsultationRequest request) {
         Appointment appointment = appointments.findById(appointmentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Appointment not found"));
         if (appointment.getStatus() == AppointmentStatus.COMPLETED
@@ -34,7 +34,7 @@ public class ConsultationService {
     }
 
     @Transactional(readOnly = true)
-    public List<ConsultationResponse> listForPatient(Long patientId) {
+    public List<ConsultationResponse> listForPatient(long patientId) {
         return consultations.findByAppointmentPatientIdOrderByAppointmentAppointmentDateTimeDesc(patientId)
                 .stream()
                 .map(ConsultationResponse::from)

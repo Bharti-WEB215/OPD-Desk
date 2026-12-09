@@ -3,6 +3,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   Appointment,
+  AuthUser,
   Consultation,
   OpdApiService,
   Patient,
@@ -21,6 +22,10 @@ export class AppComponent implements OnInit {
   private readonly api = inject(OpdApiService);
 
   screen: Screen = 'patients';
+  isDemoMode = false;
+  isAuthenticated = false;
+  isCheckingSession = true;
+  currentUser: AuthUser | null = null;
   patients: Patient[] = [];
   appointments: Appointment[] = [];
   consultations: Consultation[] = [];
@@ -32,12 +37,16 @@ export class AppComponent implements OnInit {
   notice = '';
 
   patientForm = { name: '', gender: '', age: null as number | null, phone: '' };
-  appointmentForm = { patientId: null as number | null, doctor: '', appointmentDateTime: this.nextHour() };
+  appointmentForm = {
+    patientId: null as number | null,
+    doctor: '',
+    appointmentDateTime: this.nextHour(),
+  };
   consultationForm = { bloodPressure: '', temperatureC: null as number | null, notes: '' };
+  loginForm = { username: '', password: '' };
 
   ngOnInit(): void {
-    this.loadPatients();
-    this.loadAppointments();
+    this.restoreSession();
   }
 
   get todayLabel(): string {
@@ -51,6 +60,91 @@ export class AppComponent implements OnInit {
 
   get bookedAppointments(): Appointment[] {
     return this.appointments.filter((appointment) => appointment.status === 'BOOKED');
+  }
+
+  private loadWorkspace(): void {
+    this.loadPatients();
+    this.loadAppointments();
+  }
+
+  restoreSession(): void {
+    this.api.getAuthMode().subscribe({
+      next: ({ demoMode }) => {
+        this.isDemoMode = demoMode;
+        this.api.getCsrfToken().subscribe({
+          next: () => this.api.getCurrentUser().subscribe({
+            next: (user) => {
+              this.currentUser = user;
+              this.isAuthenticated = true;
+              this.isCheckingSession = false;
+              this.loadWorkspace();
+            },
+            error: (error: unknown) => {
+              this.isCheckingSession = false;
+              if (error instanceof HttpErrorResponse && error.status === 401) return;
+              this.showError(error);
+            },
+          }),
+          error: (error: unknown) => {
+            this.isCheckingSession = false;
+            this.showError(error);
+          },
+        });
+      },
+      error: (error: unknown) => {
+        this.isCheckingSession = false;
+        this.showError(error);
+      },
+    });
+  }
+
+  login(): void {
+    this.isSaving = true;
+    this.clearMessages();
+    this.api.getCsrfToken().subscribe({
+      next: () => this.api.login(
+        this.loginForm.username,
+        this.isDemoMode ? undefined : this.loginForm.password,
+      ).subscribe({
+        next: () => this.api.getCurrentUser().subscribe({
+          next: (user) => {
+            this.currentUser = user;
+            this.isAuthenticated = true;
+            this.loginForm.password = '';
+            this.isSaving = false;
+            this.loadWorkspace();
+          },
+          error: (error: unknown) => {
+            this.showError(error);
+            this.isSaving = false;
+          },
+        }),
+        error: (error: unknown) => {
+          this.showError(error);
+          this.isSaving = false;
+        },
+      }),
+      error: (error: unknown) => {
+        this.showError(error);
+        this.isSaving = false;
+      },
+    });
+  }
+
+  logout(): void {
+    this.isSaving = true;
+    this.api.logout().subscribe({
+      next: () => {
+        this.currentUser = null;
+        this.isAuthenticated = false;
+        this.isSaving = false;
+        this.clearMessages();
+      },
+      error: (error: unknown) => {
+        this.showError(error);
+        this.isSaving = false;
+      },
+    });
   }
 
   loadPatients(): void {
@@ -82,6 +176,7 @@ export class AppComponent implements OnInit {
       age: this.patientForm.age,
     }).subscribe({
       next: (patient) => {
+        this.search = '';
         this.loadPatients();
         this.patientForm = { name: '', gender: '', age: null, phone: '' };
         this.notice = `${patient.name} was registered.`;
@@ -202,7 +297,19 @@ export class AppComponent implements OnInit {
 
   private showError(error: unknown): void {
     const response = error instanceof HttpErrorResponse ? error : null;
-    this.errorMessage = response?.error?.message ?? 'Could not reach the OPD API. Check that the backend and database are running.';
+    const responseMessage =
+      typeof response?.error === 'object' &&
+      response.error !== null &&
+      'message' in response.error &&
+      typeof response.error.message === 'string'
+        ? response.error.message
+        : typeof response?.error === 'string'
+          ? response.error
+          : null;
+    this.errorMessage = responseMessage ??
+      (response && response.status !== 0
+        ? `OPD request failed (${response.status}). Please try again.`
+        : 'Could not reach the OPD API. Check that the backend and database are running.');
     this.notice = '';
   }
 }
