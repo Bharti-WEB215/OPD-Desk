@@ -74,7 +74,9 @@
           <div class="today-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.5"></rect><path d="M7.5 3v4M16.5 3v4M3.5 10h17"></path></svg>{{ todayLabel }}</div>
           <span class="topbar-divider"></span>
           <div class="user-chip"><span class="user-avatar">BK</span><span><strong>Dr. Bharti Kalwar</strong><small>{{ currentUser?.role ?? 'Clinic staff' }}</small></span></div>
-          <button class="logout-button" type="button" (click)="logout()" [disabled]="isSaving">Sign out</button>
+          @if (!isDemoMode) {
+            <button class="logout-button" type="button" (click)="logout()" [disabled]="isSaving">Sign out</button>
+          }
         </div>
       </header>
 
@@ -291,7 +293,7 @@
           </article>
         </section>
       }
-      <footer><span class="footer-mark">+</span><span>OPD MINI</span><i></i> Clinic workspace <i></i> Patient information is stored in your local database <span class="footer-secure">● Secure sign-in</span></footer>
+      <footer><span class="footer-mark">+</span><span>OPD MINI</span><i></i> Clinic workspace <i></i> Patient information is stored in your local database <span class="footer-secure">● {{ isDemoMode ? 'Local demo' : 'Secure sign-in' }}</span></footer>
     </main>
   </div>
 }

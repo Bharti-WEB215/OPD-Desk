@@ -72,19 +72,29 @@ export class AppComponent implements OnInit {
       next: ({ demoMode }) => {
         this.isDemoMode = demoMode;
         this.api.getCsrfToken().subscribe({
-          next: () => this.api.getCurrentUser().subscribe({
-            next: (user) => {
-              this.currentUser = user;
+          next: () => {
+            if (this.isDemoMode) {
+              this.currentUser = { username: 'Local demo', role: 'DEMO' };
               this.isAuthenticated = true;
               this.isCheckingSession = false;
               this.loadWorkspace();
-            },
-            error: (error: unknown) => {
-              this.isCheckingSession = false;
-              if (error instanceof HttpErrorResponse && error.status === 401) return;
-              this.showError(error);
-            },
-          }),
+              return;
+            }
+
+            this.api.getCurrentUser().subscribe({
+              next: (user) => {
+                this.currentUser = user;
+                this.isAuthenticated = true;
+                this.isCheckingSession = false;
+                this.loadWorkspace();
+              },
+              error: (error: unknown) => {
+                this.isCheckingSession = false;
+                if (error instanceof HttpErrorResponse && error.status === 401) return;
+                this.showError(error);
+              },
+            });
+          },
           error: (error: unknown) => {
             this.isCheckingSession = false;
             this.showError(error);
